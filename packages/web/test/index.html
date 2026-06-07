@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Web SDK — Test Page</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0a; color: #e5e5e5; padding: 2rem; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    p.sub { color: #888; font-size: 0.875rem; margin-bottom: 2rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; max-width: 900px; }
+    .card { background: #18181b; border: 1px solid #27272a; border-radius: 12px; padding: 1.5rem; }
+    .card h2 { font-size: 1rem; margin-bottom: 1rem; color: #a1a1aa; }
+    button { background: #3b82f6; color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.875rem; margin: 0.25rem; }
+    button:hover { background: #2563eb; }
+    button.red { background: #ef4444; }
+    button.red:hover { background: #dc2626; }
+    button.green { background: #10b981; }
+    button.green:hover { background: #059669; }
+    input, textarea { background: #27272a; border: 1px solid #3f3f46; color: #e5e5e5; padding: 0.5rem; border-radius: 6px; width: 100%; margin: 0.25rem 0; font-size: 0.875rem; }
+    a { color: #3b82f6; text-decoration: underline; cursor: pointer; }
+    #event-log { background: #09090b; border: 1px solid #27272a; border-radius: 8px; padding: 1rem; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 0.75rem; line-height: 1.6; }
+    .log-entry { border-bottom: 1px solid #1a1a1a; padding: 4px 0; }
+    .log-type { color: #3b82f6; font-weight: bold; }
+    .log-time { color: #555; }
+    .status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; margin-right: 6px; }
+    .status.off { background: #ef4444; }
+    #counter { font-size: 2rem; font-weight: bold; color: #3b82f6; }
+    .scroll-area { height: 600px; background: linear-gradient(to bottom, #18181b, #09090b); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #555; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1><span class="status" id="status-dot"></span> Pulse Web SDK — Test Page</h1>
+  <p class="sub">Interact with the elements below. Events are tracked and sent to the server at localhost:3001.</p>
+
+  <div class="grid">
+    <!-- Click Tracking -->
+    <div class="card">
+      <h2>Click Tracking</h2>
+      <button id="btn-primary" onclick="incrementCounter()">Click Me (<span id="counter">0</span>)</button>
+      <button class="red" id="btn-danger">Delete Something</button>
+      <button class="green" id="btn-success">Save Changes</button>
+      <br><br>
+      <a href="#section1" id="link-test">Navigate to Section 1</a>
+      &nbsp;|&nbsp;
+      <a href="#section2" id="link-test2">Navigate to Section 2</a>
+    </div>
+
+    <!-- Keyboard & Form Tracking -->
+    <div class="card">
+      <h2>Keyboard & Form Input</h2>
+      <input type="text" id="name-input" placeholder="Type your name..." />
+      <input type="email" id="email-input" placeholder="Type your email..." />
+      <textarea id="message-input" rows="3" placeholder="Type a message..."></textarea>
+    </div>
+
+    <!-- Copy/Paste Tracking -->
+    <div class="card">
+      <h2>Copy / Paste</h2>
+      <p style="margin-bottom: 0.5rem; color: #888; font-size: 0.85rem;">Select and copy this text, or paste into the input below:</p>
+      <p style="background: #27272a; padding: 0.5rem; border-radius: 4px; user-select: all; font-size: 0.85rem;">
+        The quick brown fox jumps over the lazy dog.
+      </p>
+      <input type="text" placeholder="Paste something here..." style="margin-top: 0.5rem;" />
+    </div>
+
+    <!-- Custom Events -->
+    <div class="card">
+      <h2>Custom Events</h2>
+      <button onclick="trackCustom('purchase', {item: 'Pro Plan', amount: 29.99})">Track Purchase</button>
+      <button onclick="trackCustom('signup', {method: 'google'})">Track Signup</button>
+      <button onclick="trackCustom('feature_used', {feature: 'dark_mode'})">Track Feature</button>
+      <br><br>
+      <button onclick="flushEvents()">Force Flush Events</button>
+      <button class="red" onclick="toggleTracking()">Toggle Tracking</button>
+    </div>
+  </div>
+
+  <!-- Event Log -->
+  <div style="max-width: 900px; margin-top: 1.5rem;">
+    <div class="card">
+      <h2>Event Log (live)</h2>
+      <div id="event-log"><div class="log-entry" style="color: #555;">Waiting for events...</div></div>
+    </div>
+  </div>
+
+  <!-- Scroll tracking area -->
+  <div style="max-width: 900px;">
+    <div class="scroll-area" id="section1">
+      <p>Section 1 — Scroll depth is being tracked</p>
+    </div>
+    <div class="scroll-area" id="section2">
+      <p>Section 2 — Keep scrolling to increase depth</p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { PulseWeb } from '../dist/index.mjs';
+
+    const pulse = new PulseWeb({
+      endpoint: 'http://localhost:3001/api/events',
+      debug: true,
+      batchSize: 5,
+      flushInterval: 3000,
+      trackClicks: true,
+      trackKeyboard: true,
+      trackNavigation: true,
+      trackScroll: true,
+      trackVisibility: true,
+      trackErrors: true,
+      trackNetwork: false,  // disabled to avoid tracking our own API calls
+      trackPerformance: true,
+      trackCopyPaste: true,
+    });
+
+    pulse.init();
+    window.__pulse = pulse;
+
+    // Hook into the event bus to show live log
+    const tracker = pulse.getTracker();
+    const eventBus = tracker.getEventBus();
+    const logEl = document.getElementById('event-log');
+    let firstEvent = true;
+
+    eventBus.on('track', (event) => {
+      if (firstEvent) {
+        logEl.innerHTML = '';
+        firstEvent = false;
+      }
+      const time = new Date(event.timestamp).toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">${time}</span> <span class="log-type">${event.type}</span> <span style="color:#666">${JSON.stringify(event.data).slice(0, 120)}</span>`;
+      logEl.prepend(entry);
+
+      // Keep max 50 entries
+      while (logEl.children.length > 50) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    });
+
+    eventBus.on('flush:success', (data) => {
+      console.log('[Pulse] Flushed', data.count, 'events');
+    });
+
+    // Expose helpers to window
+    let count = 0;
+    window.incrementCounter = () => {
+      count++;
+      document.getElementById('counter').textContent = count;
+    };
+
+    window.trackCustom = (type, data) => {
+      pulse.track(type, data);
+    };
+
+    window.flushEvents = async () => {
+      await pulse.flush();
+      alert('Events flushed to server!');
+    };
+
+    window.toggleTracking = () => {
+      const t = pulse.getTracker();
+      if (t.isEnabled()) {
+        t.disable();
+        document.getElementById('status-dot').classList.add('off');
+      } else {
+        t.enable();
+        document.getElementById('status-dot').classList.remove('off');
+      }
+    };
+
+    console.log('[Pulse] Web SDK test page loaded. Session:', tracker.getSessionId());
+  </script>
+</body>
+</html>

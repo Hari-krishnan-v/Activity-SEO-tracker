@@ -1,0 +1,24 @@
+{
+  "name": "@pulse-track/desktop",
+  "version": "0.1.0",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "start": "electron dist/main.js",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@pulse-track/core": "workspace:*",
+    "active-win": "^9.0.0",
+    "better-sqlite3": "^11.9.0",
+    "electron-store": "^10.0.0",
+    "node-global-key-listener": "^0.3.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "electron": "^35.0.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.0"
+  }
+}

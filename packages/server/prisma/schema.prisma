@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Event {
+  id             String   @id
+  type           String
+  category       String
+  timestamp      BigInt
+  sessionId      String
+  userId         String?
+  organizationId String?
+  data           String   // JSON stringified
+  meta           String   // JSON stringified
+  receivedAt     DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([type])
+  @@index([category])
+  @@index([timestamp])
+  @@index([userId])
+}
+
+model Session {
+  id        String   @id
+  userId    String?
+  startedAt DateTime @default(now())
+  endedAt   DateTime?
+  userAgent String?
+  ip        String?
+  meta      String?  // JSON stringified
+
+  @@index([userId])
+}
